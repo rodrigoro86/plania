@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
 
 import { useTranslation } from "@plane/i18n";
@@ -25,6 +26,8 @@ import { getFileIcon } from "@/components/icons";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+
+const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"]);
 
 type TIssueAttachmentsListItem = {
   attachmentId: string;
@@ -48,6 +51,9 @@ export const IssueAttachmentsListItem = observer(function IssueAttachmentsListIt
   const fileExtension = getFileExtension(attachment?.attributes.name ?? "");
   const fileIcon = getFileIcon(fileExtension, 18);
   const fileURL = getFileURL(attachment?.asset_url ?? "");
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  // images get a small preview instead of the file-type icon; a broken preview falls back to the icon
+  const showThumbnail = IMAGE_EXTENSIONS.has(fileExtension.toLowerCase()) && !!fileURL && !thumbnailFailed;
   // hooks
   const { isMobile } = usePlatformOS();
 
@@ -63,9 +69,23 @@ export const IssueAttachmentsListItem = observer(function IssueAttachmentsListIt
           window.open(fileURL, "_blank");
         }}
       >
-        <div className="group flex h-11 items-center justify-between gap-3 pr-2 pl-3 hover:bg-surface-2">
+        <div
+          className={`group flex items-center justify-between gap-3 pr-2 pl-3 hover:bg-surface-2 ${showThumbnail ? "h-14" : "h-11"}`}
+        >
           <div className="flex items-center gap-3 truncate text-body-xs-regular">
-            <div className="flex items-center gap-3">{fileIcon}</div>
+            <div className="flex items-center gap-3">
+              {showThumbnail ? (
+                <img
+                  src={fileURL}
+                  alt={`${fileName}.${fileExtension}`}
+                  loading="lazy"
+                  className="size-10 shrink-0 rounded-md border border-subtle object-cover"
+                  onError={() => setThumbnailFailed(true)}
+                />
+              ) : (
+                fileIcon
+              )}
+            </div>
             <Tooltip label={`${fileName}.${fileExtension}`} layout="stacked" disabled={isMobile}>
               <p className="truncate font-medium text-secondary">{`${fileName}.${fileExtension}`}</p>
             </Tooltip>
