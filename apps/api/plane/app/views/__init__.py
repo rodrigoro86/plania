@@ -144,6 +144,7 @@ from .issue.label import LabelViewSet, BulkCreateIssueLabelsEndpoint
 
 from .issue.link import IssueLinkViewSet
 from .issue.worklog import IssueWorkLogEndpoint, ProjectWorkLogSummaryEndpoint
+from .issue.recurrence import IssueRecurrenceEndpoint
 
 from .issue.relation import IssueRelationViewSet
 

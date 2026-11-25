@@ -390,9 +390,7 @@ class IssueWorkLog(ProjectBaseModel):
     issue = models.ForeignKey("db.Issue", on_delete=models.CASCADE, related_name="issue_worklogs")
     duration = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     description = models.TextField(blank=True, default="")
-    logged_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="issue_worklogs"
-    )
+    logged_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="issue_worklogs")
 
     class Meta:
         verbose_name = "Issue Work Log"
@@ -402,6 +400,37 @@ class IssueWorkLog(ProjectBaseModel):
 
     def __str__(self):
         return f"{self.issue_id} {self.duration}m"
+
+
+class IssueRecurrence(ProjectBaseModel):
+    """Repeats a work item: on each `next_run_date` (project timezone) a copy of `issue` is created."""
+
+    class IntervalType(models.TextChoices):
+        DAILY = "daily", "Daily"
+        WEEKLY = "weekly", "Weekly"
+        MONTHLY = "monthly", "Monthly"
+        YEARLY = "yearly", "Yearly"
+
+    issue = models.OneToOneField("db.Issue", on_delete=models.CASCADE, related_name="recurrence")
+    interval_type = models.CharField(max_length=10, choices=IntervalType.choices)
+    interval_count = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(365)]
+    )
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    next_run_date = models.DateField(null=True, blank=True)
+    last_run_at = models.DateTimeField(null=True, blank=True)
+    occurrences = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Issue Recurrence"
+        verbose_name_plural = "Issue Recurrences"
+        db_table = "issue_recurrences"
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.issue_id} every {self.interval_count} {self.interval_type}"
 
 
 def get_upload_path(instance, filename):

@@ -38,6 +38,7 @@ from .issue import (
     IssueLabel,
     IssueLink,
     IssueWorkLog,
+    IssueRecurrence,
     IssueMention,
     IssueReaction,
     IssueRelation,

@@ -10,6 +10,7 @@ from plane.app.views import (
     SubIssuesEndpoint,
     IssueLinkViewSet,
     IssueWorkLogEndpoint,
+    IssueRecurrenceEndpoint,
     ProjectWorkLogSummaryEndpoint,
     IssueAttachmentEndpoint,
     CommentReactionViewSet,
@@ -134,6 +135,11 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/worklogs/<uuid:pk>/",
         IssueWorkLogEndpoint.as_view(http_method_names=["get", "patch", "delete"]),
         name="project-issue-worklogs",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/recurrence/",
+        IssueRecurrenceEndpoint.as_view(http_method_names=["get", "put", "delete"]),
+        name="project-issue-recurrence",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/total-worklogs/",

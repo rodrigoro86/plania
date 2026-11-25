@@ -457,5 +457,25 @@
     "delete": "Delete entry",
     "invalid": "Enter a duration greater than zero",
     "error": "Could not save the time entry"
+  },
+  "recurrence": {
+    "title": "Recurrence",
+    "repeat": "Repeat",
+    "none": "Does not repeat",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "every": "Every",
+    "start": "Starts on",
+    "end": "Ends on (optional)",
+    "save": "Save",
+    "remove": "Stop repeating",
+    "next_run": "Next copy on {date}",
+    "created_count": "{count, plural, one {# copy created} other {# copies created}}",
+    "ended": "Finished, no more copies",
+    "saved": "Recurrence saved",
+    "error": "Could not save the recurrence",
+    "hint": "A copy of this work item is created on each date."
   }
 }

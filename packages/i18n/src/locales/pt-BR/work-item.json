@@ -457,5 +457,25 @@
     "delete": "Excluir registro",
     "invalid": "Informe uma duração maior que zero",
     "error": "Não foi possível salvar o registro"
+  },
+  "recurrence": {
+    "title": "Recorrência",
+    "repeat": "Repetir",
+    "none": "Não repete",
+    "daily": "Diariamente",
+    "weekly": "Semanalmente",
+    "monthly": "Mensalmente",
+    "yearly": "Anualmente",
+    "every": "A cada",
+    "start": "Começa em",
+    "end": "Termina em (opcional)",
+    "save": "Salvar",
+    "remove": "Parar de repetir",
+    "next_run": "Próxima cópia em {date}",
+    "created_count": "{count, plural, one {# cópia criada} other {# cópias criadas}}",
+    "ended": "Encerrada, sem novas cópias",
+    "saved": "Recorrência salva",
+    "error": "Não foi possível salvar a recorrência",
+    "hint": "Uma cópia desta tarefa é criada em cada data."
   }
 }

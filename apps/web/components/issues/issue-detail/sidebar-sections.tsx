@@ -34,6 +34,7 @@ import { IssueLabel } from "./label";
 import { IssueModuleSelect } from "./module-select";
 import type { TIssueOperations } from "./root";
 import { IssueDetailSidebarGroup } from "./sidebar-group";
+import { IssueRecurrenceSection } from "./recurrence";
 import { IssueWorkLogSection } from "./worklog";
 
 type Props = {
@@ -178,6 +179,17 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
             </IssueDetailSidebarGroup>
           </>
         )}
+
+        <div className="w-full border-t border-subtle" />
+
+        <IssueDetailSidebarGroup label={t("recurrence.title")}>
+          <IssueRecurrenceSection
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            issueId={issueId}
+            disabled={disabled}
+          />
+        </IssueDetailSidebarGroup>
 
         <div className="w-full border-t border-subtle" />
 
