@@ -221,10 +221,13 @@ class IssueAttachmentV2Endpoint(BaseAPIView):
                 )
 
             storage = S3Storage(request=request)
+            # images open in the browser; S3Storage downgrades anything outside INLINE_SAFE_MIME_TYPES
+            # (svg, html, pdf, ...) back to a download
             presigned_url = storage.generate_presigned_url(
                 object_name=asset.asset.name,
-                disposition="attachment",
+                disposition="inline",
                 filename=asset.attributes.get("name"),
+                content_type=asset.attributes.get("type"),
             )
             return HttpResponseRedirect(presigned_url)
 
