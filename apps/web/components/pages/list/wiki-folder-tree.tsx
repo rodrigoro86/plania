@@ -9,6 +9,14 @@ import { sortBy } from "lodash-es";
 import { observer } from "mobx-react";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
+import {
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogHeader,
+  DialogMain,
+  DialogTitle,
+} from "@makeplane/propel/components/dialog";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Input } from "@makeplane/propel/components/input";
@@ -19,28 +27,32 @@ import {
   CreateFolderOutline,
   DeleteOutline,
   EditOutline,
+  ExportOutline,
   FolderFilled,
   FolderOpenFilled,
   MoreHorizontalOutline,
 } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import { useTranslation } from "@plane/i18n";
+import { cn } from "@plane/utils";
 // components
 import { ListLayout } from "@/components/core/list";
 // hooks
 import type { EPageStoreType } from "@/hooks/store";
+import { usePage } from "@/hooks/store";
 // services
 import type { TPageFolder } from "@/services/page/page-folder.service";
 import { PageFolderService } from "@/services/page/page-folder.service";
 // local imports
 import { PageListBlock } from "./block";
+import { wikiFolderUi } from "./wiki-folder-ui";
 
 const folderService = new PageFolderService();
 const ROOT = "root";
 
 const indent = (depth: number) => ({ paddingLeft: `${depth * 20}px` });
 
-/** "Processos / Atendimento" for every folder, used by the move menus. */
+/** "Processos / Atendimento" for every folder, used by the move dialog. */
 export const buildFolderPaths = (folders: TPageFolder[]) => {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const paths = new Map<string, string>();
@@ -69,7 +81,7 @@ function FolderNameInput(props: TFolderNameInputProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement>(null);
-  // the input only appears after the user picks "new folder" / "rename", so take focus then
+  // the input only appears after the user picks "folder" / "rename", so take focus then
   useEffect(() => inputRef.current?.focus(), []);
   const submit = () => (value.trim() ? onSubmit(value.trim()) : onCancel());
   return (
@@ -91,26 +103,94 @@ function FolderNameInput(props: TFolderNameInputProps) {
   );
 }
 
-type TMoveMenuProps = {
-  label: string;
-  icon: typeof FolderFilled;
+type TMoveTarget = { kind: "page" | "folder"; id: string; name: string; current: string | null };
+
+type TMoveDialogProps = {
+  target: TMoveTarget | null;
   options: { id: string | null; label: string }[];
-  onSelect: (folderId: string | null) => void;
+  onMove: (destination: string | null) => void;
+  onClose: () => void;
 };
 
-function MoveMenu(props: TMoveMenuProps) {
-  const { label, icon, options, onSelect } = props;
+/** Destination picker for "Move" on a page or a folder. */
+function MoveDialog(props: TMoveDialogProps) {
+  const { target, options, onMove, onClose } = props;
+  const { t } = useTranslation();
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => setSelected(target?.current ?? null), [target]);
+
   return (
-    <Menu>
-      <MenuTrigger render={<IconButton variant="ghost" size="sm" aria-label={label} icon={<Icon icon={icon} />} />} />
-      <MenuContent side="bottom" align="end">
-        {options.map((option) => (
-          <MenuItem key={option.id ?? ROOT} label={option.label} onClick={() => onSelect(option.id)} />
-        ))}
-      </MenuContent>
-    </Menu>
+    <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent size="sm">
+        <DialogMain>
+          <DialogHeader>
+            <DialogTitle>{t("wiki_folders.move_title", { name: target?.name ?? "" })}</DialogTitle>
+          </DialogHeader>
+          <div className="flex max-h-80 flex-col gap-px overflow-y-auto" role="listbox">
+            {options.map((option) => (
+              <button
+                key={option.id ?? ROOT}
+                type="button"
+                role="option"
+                aria-selected={selected === option.id}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-body-sm-regular text-primary hover:bg-layer-transparent-hover",
+                  { "bg-layer-transparent-active text-body-sm-semibold": selected === option.id }
+                )}
+                onClick={() => setSelected(option.id)}
+              >
+                <Icon icon={option.id ? FolderFilled : FolderOpenFilled} />
+                <span className="truncate">{option.label}</span>
+              </button>
+            ))}
+          </div>
+        </DialogMain>
+        <DialogActions>
+          <Button variant="secondary" size="md" stretch="auto" label={t("cancel")} onClick={onClose} />
+          <Button
+            variant="primary"
+            size="md"
+            stretch="auto"
+            label={t("wiki_folders.move")}
+            disabled={selected === (target?.current ?? null)}
+            onClick={() => onMove(selected)}
+          />
+        </DialogActions>
+      </DialogContent>
+    </Dialog>
   );
 }
+
+type TWikiPageRowProps = {
+  pageId: string;
+  depth: number;
+  storeType: EPageStoreType;
+  onMove: (pageId: string, name: string) => void;
+};
+
+const WikiPageRow = observer(function WikiPageRow(props: TWikiPageRowProps) {
+  const { pageId, depth, storeType, onMove } = props;
+  const { t } = useTranslation();
+  const page = usePage({ pageId, storeType });
+  return (
+    <div style={indent(depth)}>
+      <PageListBlock
+        pageId={pageId}
+        storeType={storeType}
+        extraMenuOptions={[
+          {
+            key: "move-to-folder",
+            title: t("wiki_folders.move"),
+            icon: ExportOutline,
+            action: () => onMove(pageId, page?.name ?? ""),
+            shouldRender: true,
+          },
+        ]}
+      />
+    </div>
+  );
+});
 
 type Props = {
   workspaceSlug: string;
@@ -128,6 +208,7 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState<TMoveTarget | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -140,6 +221,14 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // "Add > Folder" in the pages header
+  const newFolderRequests = wikiFolderUi.newFolderRequests;
+  const lastRequest = useRef(newFolderRequests);
+  useEffect(() => {
+    if (newFolderRequests !== lastRequest.current) setCreatingIn(ROOT);
+    lastRequest.current = newFolderRequests;
+  }, [newFolderRequests]);
 
   const paths = useMemo(() => buildFolderPaths(folders), [folders]);
   const folderOfPage = useMemo(() => {
@@ -179,15 +268,6 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
     }
   };
 
-  const handleMoveFolder = async (folder: TPageFolder, parent: string | null) => {
-    try {
-      await folderService.update(workspaceSlug, projectId, folder.id, { parent });
-      setFolders((prev) => prev.map((item) => (item.id === folder.id ? { ...item, parent } : item)));
-    } catch {
-      fail();
-    }
-  };
-
   const handleDelete = async (folder: TPageFolder) => {
     try {
       await folderService.remove(workspaceSlug, projectId, folder.id);
@@ -197,16 +277,22 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
     }
   };
 
-  const handleMovePage = async (pageId: string, folderId: string | null) => {
+  const handleMove = async (target: TMoveTarget, destination: string | null) => {
+    setMoveTarget(null);
     try {
-      await folderService.movePage(workspaceSlug, projectId, pageId, folderId);
-      setFolders((prev) =>
-        prev.map((folder) => {
-          const without = folder.page_ids.filter((id) => id !== pageId);
-          return { ...folder, page_ids: folder.id === folderId ? [...without, pageId] : without };
-        })
-      );
-      if (folderId) toggle(folderId, true);
+      if (target.kind === "folder") {
+        await folderService.update(workspaceSlug, projectId, target.id, { parent: destination });
+        setFolders((prev) => prev.map((item) => (item.id === target.id ? { ...item, parent: destination } : item)));
+      } else {
+        await folderService.movePage(workspaceSlug, projectId, target.id, destination);
+        setFolders((prev) =>
+          prev.map((folder) => {
+            const without = folder.page_ids.filter((id) => id !== target.id);
+            return { ...folder, page_ids: folder.id === destination ? [...without, target.id] : without };
+          })
+        );
+      }
+      if (destination) toggle(destination, true);
     } catch {
       fail();
     }
@@ -227,7 +313,7 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
     return result;
   };
 
-  const sortedOptions = (exclude: Set<string> = new Set()) => [
+  const moveOptions = (exclude: Set<string> = new Set()) => [
     { id: null, label: t("wiki_folders.root") },
     ...sortBy(
       folders
@@ -237,21 +323,11 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
     ),
   ];
 
+  const openPageMove = (pageId: string, name: string) =>
+    setMoveTarget({ kind: "page", id: pageId, name, current: folderOfPage.get(pageId) ?? null });
+
   const renderPage = (pageId: string, depth: number) => (
-    <div key={pageId} style={indent(depth)}>
-      <PageListBlock
-        pageId={pageId}
-        storeType={storeType}
-        extraActions={
-          <MoveMenu
-            label={t("wiki_folders.move_to")}
-            icon={FolderFilled}
-            options={sortedOptions()}
-            onSelect={(folderId) => void handleMovePage(pageId, folderId)}
-          />
-        }
-      />
-    </div>
+    <WikiPageRow key={pageId} pageId={pageId} depth={depth} storeType={storeType} onMove={openPageMove} />
   );
 
   const renderFolder = (folder: TPageFolder, depth: number): React.ReactNode => {
@@ -288,12 +364,6 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
               />
             </div>
           )}
-          <MoveMenu
-            label={t("wiki_folders.move_folder")}
-            icon={FolderOpenFilled}
-            options={sortedOptions(descendantsOf(folder.id))}
-            onSelect={(parent) => void handleMoveFolder(folder, parent)}
-          />
           <Menu>
             <MenuTrigger
               render={
@@ -318,6 +388,13 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
                 icon={<Icon icon={EditOutline} />}
                 label={t("wiki_folders.rename")}
                 onClick={() => setRenamingId(folder.id)}
+              />
+              <MenuItem
+                icon={<Icon icon={ExportOutline} />}
+                label={t("wiki_folders.move")}
+                onClick={() =>
+                  setMoveTarget({ kind: "folder", id: folder.id, name: folder.name, current: folder.parent })
+                }
               />
               <MenuItem
                 icon={<Icon icon={DeleteOutline} />}
@@ -361,25 +438,22 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   const rootPages = pageIds.filter((pageId) => !folderOfPage.has(pageId));
 
   return (
-    <ListLayout>
-      <div className="flex items-center gap-2 border-b border-subtle px-5 py-2">
-        {creatingIn === ROOT ? (
-          <div className="flex-1">
+    <>
+      <ListLayout>
+        {creatingIn === ROOT && (
+          <div className="border-b border-subtle px-5 py-2">
             <FolderNameInput onSubmit={(name) => void handleCreate(null, name)} onCancel={() => setCreatingIn(null)} />
           </div>
-        ) : (
-          <Button
-            variant="ghost"
-            size="md"
-            stretch="auto"
-            icon={<Icon icon={CreateFolderOutline} />}
-            label={t("wiki_folders.new_folder")}
-            onClick={() => setCreatingIn(ROOT)}
-          />
         )}
-      </div>
-      {rootFolders.map((folder) => renderFolder(folder, 0))}
-      {rootPages.map((pageId) => renderPage(pageId, 0))}
-    </ListLayout>
+        {rootFolders.map((folder) => renderFolder(folder, 0))}
+        {rootPages.map((pageId) => renderPage(pageId, 0))}
+      </ListLayout>
+      <MoveDialog
+        target={moveTarget}
+        options={moveTarget?.kind === "folder" ? moveOptions(descendantsOf(moveTarget.id)) : moveOptions()}
+        onMove={(destination) => moveTarget && void handleMove(moveTarget, destination)}
+        onClose={() => setMoveTarget(null)}
+      />
+    </>
   );
 });

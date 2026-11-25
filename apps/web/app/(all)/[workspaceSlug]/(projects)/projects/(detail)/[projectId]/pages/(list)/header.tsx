@@ -11,7 +11,10 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { EPageAccess } from "@plane/constants";
 // plane types
 import { Button } from "@makeplane/propel/components/button";
-import { PagesOutline } from "@makeplane/propel/icons";
+import { Icon } from "@makeplane/propel/components/icon";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
+import { ChevronDownOutline, CreateFolderOutline, PagesOutline } from "@makeplane/propel/icons";
+import { useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
 import type { TPage } from "@plane/types";
 // plane ui
@@ -25,10 +28,12 @@ import { useProject } from "@/hooks/store/use-project";
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
+import { requestNewWikiFolder } from "@/components/pages/list/wiki-folder-ui";
 
 export const PagesListHeader = observer(function PagesListHeader() {
   // states
   const [isCreatingPage, setIsCreatingPage] = useState(false);
+  const { t } = useTranslation();
   // router
   const router = useRouter();
   const { workspaceSlug, projectId } = useParams();
@@ -86,14 +91,45 @@ export const PagesListHeader = observer(function PagesListHeader() {
       </Header.LeftItem>
       {canCurrentUserCreatePage && (
         <Header.RightItem>
-          <Button
-            variant="primary"
-            size="md"
-            stretch="auto"
-            label={isCreatingPage ? "Adding" : "Add page"}
-            onClick={handleCreatePage}
-            loading={isCreatingPage}
-          />
+          {currentProjectDetails?.is_wiki ? (
+            // wiki: one "Add" button for pages and folders
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="primary"
+                    size="md"
+                    stretch="auto"
+                    label={isCreatingPage ? "Adding" : t("wiki_folders.add")}
+                    icon={<Icon icon={ChevronDownOutline} />}
+                    iconPosition="end"
+                    loading={isCreatingPage}
+                  />
+                }
+              />
+              <MenuContent side="bottom" align="end">
+                <MenuItem
+                  icon={<Icon icon={PagesOutline} />}
+                  label={t("wiki_folders.page")}
+                  onClick={() => void handleCreatePage()}
+                />
+                <MenuItem
+                  icon={<Icon icon={CreateFolderOutline} />}
+                  label={t("wiki_folders.folder")}
+                  onClick={requestNewWikiFolder}
+                />
+              </MenuContent>
+            </Menu>
+          ) : (
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={isCreatingPage ? "Adding" : "Add page"}
+              onClick={handleCreatePage}
+              loading={isCreatingPage}
+            />
+          )}
         </Header.RightItem>
       )}
     </Header>

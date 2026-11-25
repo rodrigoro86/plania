@@ -116,12 +116,15 @@
     "rename": "Rename",
     "delete": "Delete folder",
     "delete_hint": "Its pages and subfolders move up one level.",
-    "move_to": "Move to folder",
-    "move_folder": "Move folder",
     "root": "Wiki (no folder)",
     "name_placeholder": "Folder name",
     "error": "Could not update the folder",
     "folder_actions": "Folder actions",
-    "empty": "Empty folder"
+    "empty": "Empty folder",
+    "add": "Add",
+    "page": "Page",
+    "folder": "Folder",
+    "move": "Move",
+    "move_title": "Move \"{name}\" to"
   }
 }

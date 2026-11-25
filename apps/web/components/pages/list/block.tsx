@@ -13,6 +13,7 @@ import { getPageName } from "@plane/utils";
 // components
 import { ListItem } from "@/components/core/list";
 import { BlockItemAction } from "@/components/pages/list/block-item-action";
+import type { TBlockItemActionProps } from "@/components/pages/list/block-item-action";
 // hooks
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web hooks
@@ -22,12 +23,12 @@ import { usePage } from "@/hooks/store";
 type TPageListBlock = {
   pageId: string;
   storeType: EPageStoreType;
-  /** rendered before the default actions (e.g. the wiki "move to folder" menu) */
-  extraActions?: React.ReactNode;
+  /** extra entries for the "…" menu (e.g. the wiki "Move") */
+  extraMenuOptions?: TBlockItemActionProps["extraOptions"];
 };
 
 export const PageListBlock = observer(function PageListBlock(props: TPageListBlock) {
-  const { pageId, storeType, extraActions } = props;
+  const { pageId, storeType, extraMenuOptions } = props;
   // refs
   const parentRef = useRef(null);
   // hooks
@@ -56,10 +57,7 @@ export const PageListBlock = observer(function PageListBlock(props: TPageListBlo
       leftElementClassName="gap-2"
       itemLink={getRedirectionLink()}
       actionableItems={
-        <>
-          {extraActions}
-          <BlockItemAction page={page} parentRef={parentRef} storeType={storeType} />
-        </>
+        <BlockItemAction page={page} parentRef={parentRef} storeType={storeType} extraOptions={extraMenuOptions} />
       }
       isMobile={isMobile}
       parentRef={parentRef}

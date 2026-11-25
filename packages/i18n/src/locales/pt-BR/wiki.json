@@ -116,12 +116,15 @@
     "rename": "Renomear",
     "delete": "Excluir pasta",
     "delete_hint": "As páginas e subpastas sobem um nível.",
-    "move_to": "Mover para pasta",
-    "move_folder": "Mover pasta",
     "root": "Wiki (sem pasta)",
     "name_placeholder": "Nome da pasta",
     "error": "Não foi possível atualizar a pasta",
     "folder_actions": "Ações da pasta",
-    "empty": "Pasta vazia"
+    "empty": "Pasta vazia",
+    "add": "Adicionar",
+    "page": "Página",
+    "folder": "Pasta",
+    "move": "Mover",
+    "move_title": "Mover \"{name}\" para"
   }
 }

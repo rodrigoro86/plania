@@ -11,6 +11,7 @@ import { Avatar } from "@makeplane/propel/components/avatar";
 import { Icon } from "@makeplane/propel/components/icon";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { FavoriteStar } from "@plane/blocks/common";
+import type { TContextMenuItem } from "@plane/blocks/context-menu";
 import { renderFormattedDate, getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
@@ -21,15 +22,18 @@ import type { EPageStoreType } from "@/hooks/store";
 import type { TPageInstance } from "@/store/pages/base-page";
 // local imports
 import { PageActions } from "../dropdowns";
+import type { TPageActions } from "../dropdowns/actions";
 
-type Props = {
+export type TBlockItemActionProps = {
+  /** extra entries for the "…" menu, e.g. the wiki "Move" (key "move-to-folder") */
+  extraOptions?: (TContextMenuItem & { key: TPageActions })[];
   page: TPageInstance;
   parentRef: React.RefObject<HTMLElement | null>;
   storeType: EPageStoreType;
 };
 
-export const BlockItemAction = observer(function BlockItemAction(props: Props) {
-  const { page, parentRef, storeType } = props;
+export const BlockItemAction = observer(function BlockItemAction(props: TBlockItemActionProps) {
+  const { extraOptions, page, parentRef, storeType } = props;
   // store hooks
   const { getUserDetails } = useMember();
   // page operations
@@ -86,9 +90,11 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
           "make-a-copy",
           "toggle-lock",
           "toggle-access",
+          "move-to-folder",
           "archive-restore",
           "delete",
         ]}
+        extraOptions={extraOptions}
         page={page}
         parentRef={parentRef}
         storeType={storeType}
