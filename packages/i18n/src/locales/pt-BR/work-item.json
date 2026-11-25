@@ -445,5 +445,17 @@
       "label": "Título do Épico",
       "required": "O título do épico é obrigatório."
     }
+  },
+  "worklog": {
+    "title": "Registro de horas",
+    "total": "Total registrado",
+    "add": "Registrar tempo",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "description": "No que você trabalhou? (opcional)",
+    "empty": "Nenhum tempo registrado ainda",
+    "delete": "Excluir registro",
+    "invalid": "Informe uma duração maior que zero",
+    "error": "Não foi possível salvar o registro"
   }
 }

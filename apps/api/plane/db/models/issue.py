@@ -384,6 +384,26 @@ class IssueLink(ProjectBaseModel):
         return f"{self.issue.name} {self.url}"
 
 
+class IssueWorkLog(ProjectBaseModel):
+    """Time logged against a work item. `duration` is in minutes."""
+
+    issue = models.ForeignKey("db.Issue", on_delete=models.CASCADE, related_name="issue_worklogs")
+    duration = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    description = models.TextField(blank=True, default="")
+    logged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="issue_worklogs"
+    )
+
+    class Meta:
+        verbose_name = "Issue Work Log"
+        verbose_name_plural = "Issue Work Logs"
+        db_table = "issue_worklogs"
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.issue_id} {self.duration}m"
+
+
 def get_upload_path(instance, filename):
     filename = sanitize_filename(filename) or uuid4().hex
     return f"{instance.workspace.id}/{uuid4().hex}-{filename}"

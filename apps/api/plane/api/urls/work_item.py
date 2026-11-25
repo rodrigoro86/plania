@@ -18,6 +18,8 @@ from plane.api.views import (
     WorkspaceIssueAPIEndpoint,
     IssueSearchEndpoint,
     IssueRelationListCreateAPIEndpoint,
+    IssueWorkLogAPIEndpoint,
+    ProjectWorkLogSummaryAPIEndpoint,
 )
 
 # Deprecated url patterns
@@ -105,6 +107,21 @@ new_url_patterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/work-items/<uuid:pk>/",
         IssueDetailAPIEndpoint.as_view(http_method_names=["get", "patch", "delete"]),
         name="work-item-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/work-items/<uuid:issue_id>/worklogs/",
+        IssueWorkLogAPIEndpoint.as_view(http_method_names=["get", "post"]),
+        name="work-item-worklog-list",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/work-items/<uuid:issue_id>/worklogs/<uuid:pk>/",
+        IssueWorkLogAPIEndpoint.as_view(http_method_names=["get", "patch", "delete"]),
+        name="work-item-worklog-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/total-worklogs/",
+        ProjectWorkLogSummaryAPIEndpoint.as_view(http_method_names=["get"]),
+        name="project-total-worklogs",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/work-items/<uuid:issue_id>/links/",

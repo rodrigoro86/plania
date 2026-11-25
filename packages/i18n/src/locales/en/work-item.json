@@ -445,5 +445,17 @@
       "label": "Epic Title",
       "required": "Epic title is required."
     }
+  },
+  "worklog": {
+    "title": "Time tracking",
+    "total": "Total logged",
+    "add": "Log time",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "description": "What did you work on? (optional)",
+    "empty": "No time logged yet",
+    "delete": "Delete entry",
+    "invalid": "Enter a duration greater than zero",
+    "error": "Could not save the time entry"
   }
 }

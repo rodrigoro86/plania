@@ -34,6 +34,7 @@ import { IssueLabel } from "./label";
 import { IssueModuleSelect } from "./module-select";
 import type { TIssueOperations } from "./root";
 import { IssueDetailSidebarGroup } from "./sidebar-group";
+import { IssueWorkLogSection } from "./worklog";
 
 type Props = {
   workspaceSlug: string;
@@ -177,6 +178,17 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
             </IssueDetailSidebarGroup>
           </>
         )}
+
+        <div className="w-full border-t border-subtle" />
+
+        <IssueDetailSidebarGroup label={t("worklog.title")}>
+          <IssueWorkLogSection
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            issueId={issueId}
+            disabled={disabled}
+          />
+        </IssueDetailSidebarGroup>
       </div>
 
       {auditRows.length > 0 && (

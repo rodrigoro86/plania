@@ -33,6 +33,7 @@ from plane.db.models import (
     Module,
     ModuleIssue,
     IssueLink,
+    IssueWorkLog,
     FileAsset,
     IssueReaction,
     CommentReaction,
@@ -556,6 +557,45 @@ class IssueModuleDetailSerializer(BaseSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class IssueWorkLogSerializer(BaseSerializer):
+    """Shared by the app API and the public v1 API. `duration` is in minutes."""
+
+    class Meta:
+        model = IssueWorkLog
+        fields = [
+            "id",
+            "issue",
+            "project",
+            "workspace",
+            "duration",
+            "description",
+            "logged_by",
+            "created_by",
+            "updated_by",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "issue",
+            "project",
+            "workspace",
+            "logged_by",
+            "created_by",
+            "updated_by",
+            "created_at",
+            "updated_at",
+        ]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # the public SDK reads `project_id` / `workspace_id` / `issue_id`
+        data["project_id"] = data["project"]
+        data["workspace_id"] = data["workspace"]
+        data["issue_id"] = data["issue"]
+        return data
 
 
 class IssueLinkSerializer(BaseSerializer):
