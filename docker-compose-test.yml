@@ -1,3 +1,6 @@
+# project name kept apart from a production install named "plane" (shared volume names)
+name: plane-test
+
 # Docker Compose for running the API pytest suite in a contained environment.
 #
 # Prerequisite:
