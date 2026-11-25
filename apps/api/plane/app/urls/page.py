@@ -12,9 +12,26 @@ from plane.app.views import (
     PageVersionEndpoint,
     PageDuplicateEndpoint,
     PageLiveAccessEndpoint,
+    PageFolderEndpoint,
+    PageFolderMoveEndpoint,
 )
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/page-folders/",
+        PageFolderEndpoint.as_view(http_method_names=["get", "post"]),
+        name="project-page-folders",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/page-folders/<uuid:pk>/",
+        PageFolderEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="project-page-folders",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/pages/<uuid:page_id>/folder/",
+        PageFolderMoveEndpoint.as_view(http_method_names=["patch"]),
+        name="project-page-folder-move",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/pages-summary/",
         PageViewSet.as_view({"get": "summary"}),

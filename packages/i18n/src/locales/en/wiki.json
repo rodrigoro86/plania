@@ -109,5 +109,19 @@
     "nested_pages_download_banner": {
       "title": "Nested pages require a paid plan. Upgrade to unlock."
     }
+  },
+  "wiki_folders": {
+    "new_folder": "New folder",
+    "new_subfolder": "New subfolder",
+    "rename": "Rename",
+    "delete": "Delete folder",
+    "delete_hint": "Its pages and subfolders move up one level.",
+    "move_to": "Move to folder",
+    "move_folder": "Move folder",
+    "root": "Wiki (no folder)",
+    "name_placeholder": "Folder name",
+    "error": "Could not update the folder",
+    "folder_actions": "Folder actions",
+    "empty": "Empty folder"
   }
 }

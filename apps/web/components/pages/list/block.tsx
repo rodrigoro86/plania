@@ -22,10 +22,12 @@ import { usePage } from "@/hooks/store";
 type TPageListBlock = {
   pageId: string;
   storeType: EPageStoreType;
+  /** rendered before the default actions (e.g. the wiki "move to folder" menu) */
+  extraActions?: React.ReactNode;
 };
 
 export const PageListBlock = observer(function PageListBlock(props: TPageListBlock) {
-  const { pageId, storeType } = props;
+  const { pageId, storeType, extraActions } = props;
   // refs
   const parentRef = useRef(null);
   // hooks
@@ -53,7 +55,12 @@ export const PageListBlock = observer(function PageListBlock(props: TPageListBlo
       title={getPageName(name)}
       leftElementClassName="gap-2"
       itemLink={getRedirectionLink()}
-      actionableItems={<BlockItemAction page={page} parentRef={parentRef} storeType={storeType} />}
+      actionableItems={
+        <>
+          {extraActions}
+          <BlockItemAction page={page} parentRef={parentRef} storeType={storeType} />
+        </>
+      }
       isMobile={isMobile}
       parentRef={parentRef}
     />

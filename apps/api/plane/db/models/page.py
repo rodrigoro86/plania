@@ -44,6 +44,14 @@ class Page(BaseModel):
         blank=True,
         related_name="child_page",
     )
+    # wiki folders: null = the project's root
+    folder = models.ForeignKey(
+        "db.PageFolder",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pages",
+    )
     archived_at = models.DateField(null=True)
     is_locked = models.BooleanField(default=False)
     view_props = models.JSONField(default=get_view_props)
@@ -180,3 +188,25 @@ class PageVersion(BaseModel):
             else strip_tags(self.description_html)
         )
         super(PageVersion, self).save(*args, **kwargs)
+
+
+class PageFolder(BaseModel):
+    """A folder that groups a project's pages (used by the workspace wiki); folders nest through `parent`."""
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="page_folders")
+    project = models.ForeignKey("db.Project", on_delete=models.CASCADE, related_name="page_folders")
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True, blank=True, related_name="child_folders")
+    name = models.CharField(max_length=255)
+
+    class Meta:
+        verbose_name = "Page Folder"
+        verbose_name_plural = "Page Folders"
+        db_table = "page_folders"
+        ordering = ("name",)
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.project.workspace_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
