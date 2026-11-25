@@ -100,6 +100,8 @@ class Project(ChangeTrackerMixin, BaseModel):
     is_time_tracking_enabled = models.BooleanField(default=False)
     is_issue_type_enabled = models.BooleanField(default=False)
     guest_view_all_features = models.BooleanField(default=False)
+    # hidden per-workspace project that only hosts the workspace wiki pages
+    is_wiki = models.BooleanField(default=False)
     cover_image = models.TextField(blank=True, null=True)
     cover_image_asset = models.ForeignKey(
         "db.FileAsset",
@@ -159,6 +161,11 @@ class Project(ChangeTrackerMixin, BaseModel):
                 fields=["name", "workspace"],
                 condition=Q(deleted_at__isnull=True),
                 name="project_unique_name_workspace_when_deleted_at_null",
+            ),
+            models.UniqueConstraint(
+                fields=["workspace"],
+                condition=Q(is_wiki=True, deleted_at__isnull=True),
+                name="project_unique_wiki_per_workspace",
             ),
         ]
         verbose_name = "Project"

@@ -18,10 +18,16 @@ from plane.app.views import (
     UserProjectRolesEndpoint,
     ProjectArchiveUnarchiveEndpoint,
     ProjectMemberPreferenceEndpoint,
+    WorkspaceWikiEndpoint,
 )
 
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/wiki/",
+        WorkspaceWikiEndpoint.as_view(http_method_names=["post"]),
+        name="workspace-wiki",
+    ),
     path(
         "workspaces/<str:slug>/projects/",
         ProjectViewSet.as_view({"get": "list", "post": "create"}),

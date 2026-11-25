@@ -23,6 +23,8 @@ export interface IPartialProject {
   sort_order: number | null;
   logo_props: TLogoProps;
   member_role?: TUserPermissions | EUserProjectRoles | null;
+  /** hidden per-workspace project that hosts the workspace wiki pages */
+  is_wiki?: boolean;
   archived_at: string | null;
   workspace: IWorkspace | string;
   cycle_view: boolean;

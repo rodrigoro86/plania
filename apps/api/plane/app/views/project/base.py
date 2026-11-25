@@ -189,6 +189,7 @@ class ProjectViewSet(BaseViewSet):
             "page_view",
             "inbox_view",
             "guest_view_all_features",
+            "is_wiki",
             "project_lead",
             "network",
             "created_at",

@@ -1,3 +1,4 @@
+// oxlint-disable promise/always-return
 /**
  * Copyright (c) 2023-present Plane Software, Inc. and contributors
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -155,6 +156,11 @@ export class ProjectStore implements IProjectStore {
   /**
    * @description returns filtered projects based on filters and search query
    */
+  /** Projects that may appear in lists: the hidden wiki project is reachable only through the Wiki entry. */
+  private get listableProjects() {
+    return Object.values(this.projectMap ?? {}).filter((project) => !project.is_wiki);
+  }
+
   get filteredProjectIds() {
     const workspaceDetails = this.rootStore.workspaceRoot.currentWorkspace;
     const {
@@ -163,7 +169,7 @@ export class ProjectStore implements IProjectStore {
       searchQuery,
     } = this.rootStore.projectRoot.projectFilter;
     if (!workspaceDetails || !displayFilters || !filters) return;
-    let workspaceProjects = Object.values(this.projectMap).filter(
+    let workspaceProjects = this.listableProjects.filter(
       (p) =>
         p.workspace === workspaceDetails.id &&
         (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -180,7 +186,7 @@ export class ProjectStore implements IProjectStore {
   get workspaceProjectIds() {
     const workspaceDetails = this.rootStore.workspaceRoot.currentWorkspace;
     if (!workspaceDetails) return;
-    const workspaceProjects = Object.values(this.projectMap).filter(
+    const workspaceProjects = this.listableProjects.filter(
       (p) => p.workspace === workspaceDetails.id && !p.archived_at
     );
     const projectIds = workspaceProjects.map((p) => p.id);
@@ -194,7 +200,7 @@ export class ProjectStore implements IProjectStore {
     const currentWorkspace = this.rootStore.workspaceRoot.currentWorkspace;
     if (!currentWorkspace) return;
 
-    let projects = Object.values(this.projectMap ?? {});
+    let projects = this.listableProjects;
     projects = sortBy(projects, "archived_at");
 
     const projectIds = projects
@@ -240,7 +246,7 @@ export class ProjectStore implements IProjectStore {
     const currentWorkspace = this.rootStore.workspaceRoot.currentWorkspace;
     if (!currentWorkspace) return [];
 
-    let projects = Object.values(this.projectMap ?? {});
+    let projects = this.listableProjects;
     projects = sortBy(projects, "sort_order");
 
     const projectIds = projects
@@ -256,7 +262,7 @@ export class ProjectStore implements IProjectStore {
     const currentWorkspace = this.rootStore.workspaceRoot.currentWorkspace;
     if (!currentWorkspace) return [];
 
-    let projects = Object.values(this.projectMap ?? {});
+    let projects = this.listableProjects;
     projects = sortBy(projects, "created_at");
 
     const projectIds = projects

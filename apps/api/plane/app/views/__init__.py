@@ -10,6 +10,7 @@ from .project.base import (
     DeployBoardViewSet,
     ProjectArchiveUnarchiveEndpoint,
 )
+from .project.wiki import WorkspaceWikiEndpoint
 
 from .project.invite import (
     UserProjectInvitationsViewset,
