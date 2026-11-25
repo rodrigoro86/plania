@@ -13,7 +13,7 @@ import { EPageAccess } from "@plane/constants";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
-import { ChevronDownOutline, CreateFolderOutline, PagesOutline } from "@makeplane/propel/icons";
+import { ChevronDownOutline, CreateFolderOutline, PagesOutline, PenToolOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
 import type { TPage } from "@plane/types";
@@ -29,6 +29,9 @@ import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
 import { EPageStoreType, usePageStore } from "@/hooks/store";
 import { requestNewWikiFolder } from "@/components/pages/list/wiki-folder-ui";
+import { PageDrawingService } from "@/services/page/page-drawing.service";
+
+const drawingService = new PageDrawingService();
 
 export const PagesListHeader = observer(function PagesListHeader() {
   // states
@@ -43,6 +46,20 @@ export const PagesListHeader = observer(function PagesListHeader() {
   // store hooks
   const { currentProjectDetails, loader } = useProject();
   const { canCurrentUserCreatePage, createPage } = usePageStore(EPageStoreType.PROJECT);
+  // a new drawing opens straight in the Excalidraw editor
+  const handleCreateDrawing = async () => {
+    if (!workspaceSlug || !projectId) return;
+    try {
+      const drawing = await drawingService.create(workspaceSlug.toString(), projectId.toString(), {
+        name: t("wiki_folders.untitled_drawing"),
+        folder: null,
+      });
+      router.push(`/${workspaceSlug}/projects/${projectId}/drawings/${drawing.id}/`);
+    } catch {
+      setToast({ type: "error", title: t("wiki_folders.save_error") });
+    }
+  };
+
   // handle page create
   const handleCreatePage = async () => {
     setIsCreatingPage(true);
@@ -116,6 +133,11 @@ export const PagesListHeader = observer(function PagesListHeader() {
                 icon={<Icon icon={CreateFolderOutline} />}
                 label={t("wiki_folders.folder")}
                 onClick={requestNewWikiFolder}
+              />
+              <MenuItem
+                icon={<Icon icon={PenToolOutline} />}
+                label={t("wiki_folders.drawing")}
+                onClick={() => void handleCreateDrawing()}
               />
             </MenuContent>
           </Menu>

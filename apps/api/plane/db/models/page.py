@@ -210,3 +210,28 @@ class PageFolder(BaseModel):
 
     def __str__(self):
         return self.name
+
+
+class PageDrawing(BaseModel):
+    """An Excalidraw drawing listed with a project's pages; `scene` holds elements, app state and files."""
+
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="page_drawings")
+    project = models.ForeignKey("db.Project", on_delete=models.CASCADE, related_name="page_drawings")
+    folder = models.ForeignKey(
+        "db.PageFolder", on_delete=models.SET_NULL, null=True, blank=True, related_name="drawings"
+    )
+    name = models.CharField(max_length=255)
+    scene = models.JSONField(default=dict)
+
+    class Meta:
+        verbose_name = "Page Drawing"
+        verbose_name_plural = "Page Drawings"
+        db_table = "page_drawings"
+        ordering = ("name",)
+
+    def save(self, *args, **kwargs):
+        self.workspace_id = self.project.workspace_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name

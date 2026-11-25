@@ -13,7 +13,7 @@ from rest_framework.response import Response
 # Module imports
 from plane.app.permissions import ProjectEntityPermission, ProjectPagePermission
 from plane.app.views.base import BaseAPIView
-from plane.db.models import Page, PageFolder, Project
+from plane.db.models import Page, PageDrawing, PageFolder, Project
 
 
 def _folder_payload(folder, page_ids):
@@ -84,10 +84,11 @@ class PageFolderEndpoint(BaseAPIView):
 
     def delete(self, request, slug, project_id, pk):
         folder = self._folders(slug, project_id).get(pk=pk)
-        # nothing is lost: subfolders and pages move up to the deleted folder's parent
+        # nothing is lost: subfolders, pages and drawings move up to the deleted folder's parent
         with transaction.atomic():
             PageFolder.objects.filter(parent=folder).update(parent=folder.parent)
             Page.objects.filter(folder=folder).update(folder=folder.parent)
+            PageDrawing.objects.filter(folder=folder).update(folder=folder.parent)
             folder.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -101,3 +102,64 @@ class PageFolderMoveEndpoint(BaseAPIView):
         folder = _project_folder(project_id, request.data.get("folder"))
         Page.objects.filter(pk=page_id, workspace__slug=slug).update(folder=folder)
         return Response({"page_id": str(page_id), "folder": folder and str(folder.id)})
+
+
+def _drawing_payload(drawing, with_scene=False):
+    data = {
+        "id": str(drawing.id),
+        "name": drawing.name,
+        "folder": drawing.folder_id and str(drawing.folder_id),
+        "updated_at": drawing.updated_at,
+    }
+    if with_scene:
+        data["scene"] = drawing.scene
+    return data
+
+
+class PageDrawingEndpoint(BaseAPIView):
+    """Excalidraw drawings of a project: list/create at the collection; get (with scene), patch, delete by id."""
+
+    permission_classes = [ProjectEntityPermission]
+
+    def _drawings(self, slug, project_id):
+        return PageDrawing.objects.filter(workspace__slug=slug, project_id=project_id)
+
+    def get(self, request, slug, project_id, pk=None):
+        if pk:
+            return Response(_drawing_payload(self._drawings(slug, project_id).get(pk=pk), with_scene=True))
+        return Response(
+            [_drawing_payload(d) for d in self._drawings(slug, project_id).only("id", "name", "folder", "updated_at")]
+        )
+
+    def post(self, request, slug, project_id):
+        project = Project.objects.get(pk=project_id, workspace__slug=slug)
+        name = (request.data.get("name") or "").strip() or "Untitled"
+        folder = _project_folder(project_id, request.data.get("folder"))
+        drawing = PageDrawing.objects.create(project=project, folder=folder, name=name[:255])
+        return Response(_drawing_payload(drawing, with_scene=True), status=status.HTTP_201_CREATED)
+
+    def patch(self, request, slug, project_id, pk):
+        drawing = self._drawings(slug, project_id).get(pk=pk)
+        fields = []
+        if "name" in request.data:
+            name = (request.data.get("name") or "").strip()
+            if not name:
+                raise ValidationError({"name": "Drawing name is required"})
+            drawing.name = name[:255]
+            fields.append("name")
+        if "folder" in request.data:
+            drawing.folder = _project_folder(project_id, request.data.get("folder"))
+            fields.append("folder")
+        if "scene" in request.data:
+            scene = request.data.get("scene")
+            if not isinstance(scene, dict) or not isinstance(scene.get("elements", []), list):
+                raise ValidationError({"scene": "scene must be an object with an elements list"})
+            drawing.scene = scene
+            fields.append("scene")
+        if fields:
+            drawing.save(update_fields=[*fields, "updated_at", "updated_by"])
+        return Response(_drawing_payload(drawing))
+
+    def delete(self, request, slug, project_id, pk):
+        self._drawings(slug, project_id).get(pk=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

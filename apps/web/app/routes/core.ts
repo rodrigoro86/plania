@@ -197,6 +197,14 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
           ]),
 
+          // Drawing (Excalidraw) Detail
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/drawings/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/drawings/:drawingId",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/drawings/[drawingId]/page.tsx"
+            ),
+          ]),
+
           // Page Detail
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/pages/(detail)/layout.tsx", [
             route(

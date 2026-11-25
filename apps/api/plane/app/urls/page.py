@@ -13,10 +13,21 @@ from plane.app.views import (
     PageDuplicateEndpoint,
     PageLiveAccessEndpoint,
     PageFolderEndpoint,
+    PageDrawingEndpoint,
     PageFolderMoveEndpoint,
 )
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/page-drawings/",
+        PageDrawingEndpoint.as_view(http_method_names=["get", "post"]),
+        name="project-page-drawings",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/page-drawings/<uuid:pk>/",
+        PageDrawingEndpoint.as_view(http_method_names=["get", "patch", "delete"]),
+        name="project-page-drawings",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/page-folders/",
         PageFolderEndpoint.as_view(http_method_names=["get", "post"]),

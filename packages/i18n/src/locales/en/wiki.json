@@ -125,6 +125,16 @@
     "page": "Page",
     "folder": "Folder",
     "move": "Move",
-    "move_title": "Move \"{name}\" to"
+    "move_title": "Move \"{name}\" to",
+    "drawing": "Drawing",
+    "untitled_drawing": "Untitled drawing",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "save_error": "Could not save the drawing",
+    "too_large": "The drawing is too large to save (limit 5 MB). Remove or shrink images.",
+    "delete_drawing": "Delete drawing",
+    "drawing_name": "Drawing name",
+    "drawing_actions": "Drawing actions",
+    "not_found": "Drawing not found"
   }
 }

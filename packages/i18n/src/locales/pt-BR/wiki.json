@@ -125,6 +125,16 @@
     "page": "Página",
     "folder": "Pasta",
     "move": "Mover",
-    "move_title": "Mover \"{name}\" para"
+    "move_title": "Mover \"{name}\" para",
+    "drawing": "Desenho",
+    "untitled_drawing": "Desenho sem título",
+    "saving": "Salvando…",
+    "saved": "Salvo",
+    "save_error": "Não foi possível salvar o desenho",
+    "too_large": "O desenho é grande demais para salvar (limite de 5 MB). Remova ou reduza imagens.",
+    "delete_drawing": "Excluir desenho",
+    "drawing_name": "Nome do desenho",
+    "drawing_actions": "Ações do desenho",
+    "not_found": "Desenho não encontrado"
   }
 }

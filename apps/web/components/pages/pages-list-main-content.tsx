@@ -20,10 +20,12 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // plane web hooks
 import { EPageStoreType, usePageStore } from "@/hooks/store";
+import { PageDrawingService } from "@/services/page/page-drawing.service";
 import { PageFolderService } from "@/services/page/page-folder.service";
 import { wikiFolderUi } from "./list/wiki-folder-ui";
 
 const folderService = new PageFolderService();
+const drawingService = new PageDrawingService();
 
 type Props = {
   children: React.ReactNode;
@@ -46,16 +48,18 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
   // router
   const router = useRouter();
   const { workspaceSlug, projectId } = useParams();
-  // folders keep the tree visible even when the tab has no pages
+  // folders and drawings keep the tree visible even when the tab has no pages
   const [hasFolders, setHasFolders] = useState(false);
   const initialFolderRequests = useRef(wikiFolderUi.newFolderRequests);
   const folderRequested = wikiFolderUi.newFolderRequests !== initialFolderRequests.current;
   useEffect(() => {
     if (storeType !== EPageStoreType.PROJECT || !workspaceSlug || !projectId) return;
     let cancelled = false;
-    folderService
-      .list(workspaceSlug.toString(), projectId.toString())
-      .then((folders) => !cancelled && setHasFolders(folders.length > 0))
+    Promise.all([
+      folderService.list(workspaceSlug.toString(), projectId.toString()),
+      drawingService.list(workspaceSlug.toString(), projectId.toString()),
+    ])
+      .then(([folders, drawings]) => !cancelled && setHasFolders(folders.length + drawings.length > 0))
       .catch(() => !cancelled && setHasFolders(false));
     return () => {
       cancelled = true;

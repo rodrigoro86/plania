@@ -28,6 +28,7 @@ import {
   DeleteOutline,
   EditOutline,
   ExportOutline,
+  PenToolOutline,
   FolderFilled,
   FolderOpenFilled,
   MoreHorizontalOutline,
@@ -43,11 +44,15 @@ import { usePage } from "@/hooks/store";
 // services
 import type { TPageFolder } from "@/services/page/page-folder.service";
 import { PageFolderService } from "@/services/page/page-folder.service";
+import type { TPageDrawing } from "@/services/page/page-drawing.service";
+import { PageDrawingService } from "@/services/page/page-drawing.service";
+import { useAppRouter } from "@/hooks/use-app-router";
 // local imports
 import { PageListBlock } from "./block";
 import { wikiFolderUi } from "./wiki-folder-ui";
 
 const folderService = new PageFolderService();
+const drawingService = new PageDrawingService();
 const ROOT = "root";
 
 const indent = (depth: number) => ({ paddingLeft: `${depth * 20}px` });
@@ -103,7 +108,7 @@ function FolderNameInput(props: TFolderNameInputProps) {
   );
 }
 
-type TMoveTarget = { kind: "page" | "folder"; id: string; name: string; current: string | null };
+type TMoveTarget = { kind: "page" | "folder" | "drawing"; id: string; name: string; current: string | null };
 
 type TMoveDialogProps = {
   target: TMoveTarget | null;
@@ -162,6 +167,39 @@ function MoveDialog(props: TMoveDialogProps) {
   );
 }
 
+type TConfirmDeleteProps = {
+  drawing: TPageDrawing | null;
+  onConfirm: () => void;
+  onClose: () => void;
+};
+
+/** Deleting a drawing cannot be undone, so it asks first. */
+function ConfirmDeleteDrawing(props: TConfirmDeleteProps) {
+  const { drawing, onConfirm, onClose } = props;
+  const { t } = useTranslation();
+  return (
+    <Dialog open={!!drawing} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent size="sm">
+        <DialogMain>
+          <DialogHeader>
+            <DialogTitle>{`${t("wiki_folders.delete_drawing")}: ${drawing?.name ?? ""}`}</DialogTitle>
+          </DialogHeader>
+        </DialogMain>
+        <DialogActions>
+          <Button variant="secondary" size="md" stretch="auto" label={t("cancel")} onClick={onClose} />
+          <Button
+            variant="danger"
+            size="md"
+            stretch="auto"
+            label={t("wiki_folders.delete_drawing")}
+            onClick={onConfirm}
+          />
+        </DialogActions>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 type TWikiPageRowProps = {
   pageId: string;
   depth: number;
@@ -209,12 +247,20 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState<TMoveTarget | null>(null);
+  const [drawings, setDrawings] = useState<TPageDrawing[]>([]);
+  const [deletingDrawing, setDeletingDrawing] = useState<TPageDrawing | null>(null);
+  const router = useAppRouter();
 
   const reload = useCallback(async () => {
     try {
       setFolders(await folderService.list(workspaceSlug, projectId));
     } catch {
       setFolders([]);
+    }
+    try {
+      setDrawings(await drawingService.list(workspaceSlug, projectId));
+    } catch {
+      setDrawings([]);
     }
   }, [workspaceSlug, projectId]);
 
@@ -280,7 +326,10 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   const handleMove = async (target: TMoveTarget, destination: string | null) => {
     setMoveTarget(null);
     try {
-      if (target.kind === "folder") {
+      if (target.kind === "drawing") {
+        await drawingService.update(workspaceSlug, projectId, target.id, { folder: destination });
+        setDrawings((prev) => prev.map((item) => (item.id === target.id ? { ...item, folder: destination } : item)));
+      } else if (target.kind === "folder") {
         await folderService.update(workspaceSlug, projectId, target.id, { parent: destination });
         setFolders((prev) => prev.map((item) => (item.id === target.id ? { ...item, parent: destination } : item)));
       } else {
@@ -326,6 +375,89 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
   const openPageMove = (pageId: string, name: string) =>
     setMoveTarget({ kind: "page", id: pageId, name, current: folderOfPage.get(pageId) ?? null });
 
+  const handleRenameDrawing = async (drawing: TPageDrawing, name: string) => {
+    setRenamingId(null);
+    if (name === drawing.name) return;
+    try {
+      await drawingService.update(workspaceSlug, projectId, drawing.id, { name });
+      setDrawings((prev) => prev.map((item) => (item.id === drawing.id ? { ...item, name } : item)));
+    } catch {
+      fail();
+    }
+  };
+
+  const handleDeleteDrawing = async () => {
+    const drawing = deletingDrawing;
+    setDeletingDrawing(null);
+    if (!drawing) return;
+    try {
+      await drawingService.remove(workspaceSlug, projectId, drawing.id);
+      setDrawings((prev) => prev.filter((item) => item.id !== drawing.id));
+    } catch {
+      fail();
+    }
+  };
+
+  const renderDrawing = (drawing: TPageDrawing, depth: number) => (
+    <div
+      key={drawing.id}
+      className="group flex min-h-11 items-center gap-2 border-b border-subtle px-5 py-2 hover:bg-layer-transparent-hover"
+      style={{ paddingLeft: `${20 + depth * 20}px` }}
+    >
+      {renamingId === drawing.id ? (
+        <div className="flex-1">
+          <FolderNameInput
+            initialValue={drawing.name}
+            onSubmit={(name) => void handleRenameDrawing(drawing, name)}
+            onCancel={() => setRenamingId(null)}
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          onClick={() => router.push(`/${workspaceSlug}/projects/${projectId}/drawings/${drawing.id}/`)}
+        >
+          <span className="grid size-6 shrink-0 place-items-center">
+            <Icon icon={PenToolOutline} />
+          </span>
+          <span className="truncate text-body-sm-medium text-primary">{drawing.name}</span>
+        </button>
+      )}
+      <Menu>
+        <MenuTrigger
+          render={
+            <IconButton
+              variant="ghost"
+              size="sm"
+              aria-label={t("wiki_folders.drawing_actions")}
+              icon={<Icon icon={MoreHorizontalOutline} />}
+            />
+          }
+        />
+        <MenuContent side="bottom" align="end">
+          <MenuItem
+            icon={<Icon icon={EditOutline} />}
+            label={t("wiki_folders.rename")}
+            onClick={() => setRenamingId(drawing.id)}
+          />
+          <MenuItem
+            icon={<Icon icon={ExportOutline} />}
+            label={t("wiki_folders.move")}
+            onClick={() =>
+              setMoveTarget({ kind: "drawing", id: drawing.id, name: drawing.name, current: drawing.folder })
+            }
+          />
+          <MenuItem
+            icon={<Icon icon={DeleteOutline} />}
+            label={t("wiki_folders.delete_drawing")}
+            onClick={() => setDeletingDrawing(drawing)}
+          />
+        </MenuContent>
+      </Menu>
+    </div>
+  );
+
   const renderPage = (pageId: string, depth: number) => (
     <WikiPageRow key={pageId} pageId={pageId} depth={depth} storeType={storeType} onMove={openPageMove} />
   );
@@ -337,6 +469,10 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
       (item) => item.name.toLowerCase()
     );
     const childPages = pageIds.filter((pageId) => folderOfPage.get(pageId) === folder.id);
+    const childDrawings = sortBy(
+      drawings.filter((drawing) => drawing.folder === folder.id),
+      (drawing) => drawing.name.toLowerCase()
+    );
     return (
       <div key={folder.id}>
         <div
@@ -417,14 +553,18 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
             )}
             {childFolders.map((child) => renderFolder(child, depth + 1))}
             {childPages.map((pageId) => renderPage(pageId, depth + 1))}
-            {childFolders.length === 0 && childPages.length === 0 && creatingIn !== folder.id && (
-              <div
-                className="border-b border-subtle py-2 text-caption-md-regular text-placeholder"
-                style={{ paddingLeft: `${60 + depth * 20}px` }}
-              >
-                {t("wiki_folders.empty")}
-              </div>
-            )}
+            {childDrawings.map((drawing) => renderDrawing(drawing, depth + 1))}
+            {childFolders.length === 0 &&
+              childPages.length === 0 &&
+              childDrawings.length === 0 &&
+              creatingIn !== folder.id && (
+                <div
+                  className="border-b border-subtle py-2 text-caption-md-regular text-placeholder"
+                  style={{ paddingLeft: `${60 + depth * 20}px` }}
+                >
+                  {t("wiki_folders.empty")}
+                </div>
+              )}
           </>
         )}
       </div>
@@ -436,6 +576,10 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
     (folder) => folder.name.toLowerCase()
   );
   const rootPages = pageIds.filter((pageId) => !folderOfPage.has(pageId));
+  const rootDrawings = sortBy(
+    drawings.filter((drawing) => !drawing.folder),
+    (drawing) => drawing.name.toLowerCase()
+  );
 
   return (
     <>
@@ -447,12 +591,18 @@ export const WikiFolderTree = observer(function WikiFolderTree(props: Props) {
         )}
         {rootFolders.map((folder) => renderFolder(folder, 0))}
         {rootPages.map((pageId) => renderPage(pageId, 0))}
+        {rootDrawings.map((drawing) => renderDrawing(drawing, 0))}
       </ListLayout>
       <MoveDialog
         target={moveTarget}
         options={moveTarget?.kind === "folder" ? moveOptions(descendantsOf(moveTarget.id)) : moveOptions()}
         onMove={(destination) => moveTarget && void handleMove(moveTarget, destination)}
         onClose={() => setMoveTarget(null)}
+      />
+      <ConfirmDeleteDrawing
+        drawing={deletingDrawing}
+        onConfirm={() => void handleDeleteDrawing()}
+        onClose={() => setDeletingDrawing(null)}
       />
     </>
   );
