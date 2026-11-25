@@ -41,6 +41,7 @@ import {
   IssueDescriptionEditor,
   IssueParentTag,
   IssueProjectSelect,
+  IssueTemplateSelect,
   IssueTitleInput,
 } from "@/components/issues/issue-modal/components";
 // helpers
@@ -373,6 +374,13 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                     disabled={!!data?.id || !!data?.sourceIssueId || isProjectSelectionDisabled}
                     handleFormChange={handleFormChange}
                   />
+                  {!data?.id && (
+                    <IssueTemplateSelect
+                      workspaceSlug={workspaceSlug?.toString()}
+                      projectId={projectId}
+                      disabled={isDisabled}
+                    />
+                  )}
                 </div>
               </div>
               {watch("parent_id") && selectedParentIssue && (

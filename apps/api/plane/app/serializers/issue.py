@@ -35,6 +35,7 @@ from plane.db.models import (
     IssueLink,
     IssueWorkLog,
     IssueRecurrence,
+    WorkItemTemplate,
     FileAsset,
     IssueReaction,
     CommentReaction,
@@ -622,6 +623,48 @@ class IssueRecurrenceSerializer(BaseSerializer):
         if start and end and end < start:
             raise serializers.ValidationError({"end_date": "End date must be on or after the start date"})
         return attrs
+
+
+class WorkItemTemplateSerializer(BaseSerializer):
+    PRIORITIES = {"urgent", "high", "medium", "low", "none"}
+
+    class Meta:
+        model = WorkItemTemplate
+        fields = ["id", "project", "name", "description", "template_data", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["id", "project", "created_by", "created_at", "updated_at"]
+
+    def validate_template_data(self, value):
+        """Keep only the work item fields the create form understands, with ids limited to this project."""
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("template_data must be an object")
+        project_id = self.context["project_id"]
+        clean = {}
+        if isinstance(value.get("name"), str):
+            clean["name"] = value["name"][:255]
+        if isinstance(value.get("description_html"), str):
+            clean["description_html"] = value["description_html"]
+        if value.get("priority") in self.PRIORITIES:
+            clean["priority"] = value["priority"]
+        label_ids = [str(i) for i in value.get("label_ids") or []]
+        if label_ids:
+            clean["label_ids"] = [
+                str(i)
+                for i in Label.objects.filter(project_id=project_id, id__in=label_ids).values_list("id", flat=True)
+            ]
+        assignee_ids = [str(i) for i in value.get("assignee_ids") or []]
+        if assignee_ids:
+            clean["assignee_ids"] = [
+                str(i)
+                for i in ProjectMember.objects.filter(
+                    project_id=project_id, member_id__in=assignee_ids, is_active=True
+                ).values_list("member_id", flat=True)
+            ]
+        if (
+            value.get("estimate_point")
+            and EstimatePoint.objects.filter(id=value["estimate_point"], estimate__project_id=project_id).exists()
+        ):
+            clean["estimate_point"] = str(value["estimate_point"])
+        return clean
 
 
 class IssueLinkSerializer(BaseSerializer):

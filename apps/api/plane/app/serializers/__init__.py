@@ -67,6 +67,7 @@ from .issue import (
     IssueLinkSerializer,
     IssueWorkLogSerializer,
     IssueRecurrenceSerializer,
+    WorkItemTemplateSerializer,
     IssueIntakeSerializer,
     IssueLiteSerializer,
     IssueAttachmentSerializer,

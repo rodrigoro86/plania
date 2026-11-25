@@ -477,5 +477,19 @@
     "saved": "Recorrência salva",
     "error": "Não foi possível salvar a recorrência",
     "hint": "Uma cópia desta tarefa é criada em cada data."
+  },
+  "work_item_template": {
+    "label": "Template",
+    "none": "Sem template",
+    "save_as": "Salvar como template",
+    "saved": "Template salvo",
+    "saved_message": "\"{name}\" já aparece ao criar tarefas neste projeto.",
+    "error": "Não foi possível salvar o template",
+    "settings_title": "Templates",
+    "settings_description": "Pontos de partida para novas tarefas. Escolha um na janela de criar tarefa; crie a partir de qualquer tarefa com \"Salvar como template\".",
+    "empty": "Nenhum template ainda. Abra uma tarefa e use \"Salvar como template\".",
+    "name": "Nome do template",
+    "delete": "Excluir template",
+    "deleted": "Template excluído"
   }
 }

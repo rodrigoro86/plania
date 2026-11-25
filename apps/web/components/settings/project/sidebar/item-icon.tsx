@@ -14,6 +14,7 @@ import {
   ModuleOutline,
   PagesOutline,
   StateOutline,
+  TemplatesOutline,
   TriggerOutline,
   ViewsOutline,
 } from "@makeplane/propel/icons";
@@ -34,5 +35,6 @@ export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, IconGlyph | Re
   states: StateOutline,
   labels: LabelsOutline,
   estimates: EstimateOutline,
+  templates: TemplatesOutline,
   automations: TriggerOutline,
 };

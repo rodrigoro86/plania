@@ -39,6 +39,7 @@ from .issue import (
     IssueLink,
     IssueWorkLog,
     IssueRecurrence,
+    WorkItemTemplate,
     IssueMention,
     IssueReaction,
     IssueRelation,

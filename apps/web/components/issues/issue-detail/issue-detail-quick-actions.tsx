@@ -8,23 +8,27 @@ import { useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { LinkOutline } from "@makeplane/propel/icons";
+import { LinkOutline, TemplatesOutline } from "@makeplane/propel/icons";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { setToast } from "@plane/blocks/toast";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { EIssuesStoreType } from "@plane/types";
 import { generateWorkItemLink, copyTextToClipboard } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
-import { useUser } from "@/hooks/store/user";
+import { useUser, useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { WorkItemTemplateService } from "@/services/project/work-item-template.service";
 // local imports
 import { WorkItemDetailQuickActions } from "../issue-layouts/quick-action-dropdowns";
 import { IssueSubscription } from "./subscription";
+
+const workItemTemplateService = new WorkItemTemplateService();
 
 type Props = {
   workspaceSlug: string;
@@ -45,6 +49,7 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   // hooks
   const { data: currentUser } = useUser();
   const { isMobile } = usePlatformOS();
+  const { allowPermissions } = useUserPermissions();
   const { getProjectIdentifierById } = useProject();
   const {
     issue: { getIssueById },
@@ -63,6 +68,12 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
   if (!issue) return <></>;
 
   const projectIdentifier = getProjectIdentifierById(projectId);
+  const canCreateTemplate = allowPermissions(
+    [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
+    EUserPermissionsLevel.PROJECT,
+    workspaceSlug,
+    projectId
+  );
 
   const workItemLink = generateWorkItemLink({
     workspaceSlug: workspaceSlug,
@@ -140,6 +151,29 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
     }
   };
 
+  const handleSaveAsTemplate = async () => {
+    try {
+      const template = await workItemTemplateService.create(workspaceSlug, projectId, {
+        name: issue.name,
+        template_data: {
+          name: issue.name,
+          description_html: issue.description_html,
+          priority: issue.priority,
+          label_ids: issue.label_ids,
+          assignee_ids: issue.assignee_ids,
+          estimate_point: issue.estimate_point,
+        },
+      });
+      setToast({
+        type: "success",
+        title: t("work_item_template.saved"),
+        message: t("work_item_template.saved_message", { name: template.name }),
+      });
+    } catch {
+      setToast({ type: "error", title: t("work_item_template.error") });
+    }
+  };
+
   return (
     <>
       <div className="flex flex-shrink-0 items-center justify-end">
@@ -157,6 +191,17 @@ export const IssueDetailQuickActions = observer(function IssueDetailQuickActions
                 aria-label={t("common.actions.copy_link")}
               />
             </Tooltip>
+            {canCreateTemplate && !issue.archived_at && (
+              <Tooltip label={t("work_item_template.save_as")} disabled={isMobile}>
+                <IconButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void handleSaveAsTemplate()}
+                  icon={<Icon icon={TemplatesOutline} />}
+                  aria-label={t("work_item_template.save_as")}
+                />
+              </Tooltip>
+            )}
             <WorkItemDetailQuickActions
               parentRef={parentRef}
               issue={issue}

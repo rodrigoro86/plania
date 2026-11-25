@@ -11,6 +11,7 @@ from plane.app.views import (
     IssueLinkViewSet,
     IssueWorkLogEndpoint,
     IssueRecurrenceEndpoint,
+    WorkItemTemplateEndpoint,
     ProjectWorkLogSummaryEndpoint,
     IssueAttachmentEndpoint,
     CommentReactionViewSet,
@@ -140,6 +141,16 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/recurrence/",
         IssueRecurrenceEndpoint.as_view(http_method_names=["get", "put", "delete"]),
         name="project-issue-recurrence",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/work-item-templates/",
+        WorkItemTemplateEndpoint.as_view(http_method_names=["get", "post"]),
+        name="project-work-item-templates",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/work-item-templates/<uuid:pk>/",
+        WorkItemTemplateEndpoint.as_view(http_method_names=["patch", "delete"]),
+        name="project-work-item-templates",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/total-worklogs/",

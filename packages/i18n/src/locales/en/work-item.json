@@ -477,5 +477,19 @@
     "saved": "Recurrence saved",
     "error": "Could not save the recurrence",
     "hint": "A copy of this work item is created on each date."
+  },
+  "work_item_template": {
+    "label": "Template",
+    "none": "No template",
+    "save_as": "Save as template",
+    "saved": "Template saved",
+    "saved_message": "\"{name}\" is now available when creating work items in this project.",
+    "error": "Could not save the template",
+    "settings_title": "Templates",
+    "settings_description": "Starting points for new work items. Pick one in the create work item dialog; create one from any work item with \"Save as template\".",
+    "empty": "No templates yet. Open a work item and use \"Save as template\".",
+    "name": "Template name",
+    "delete": "Delete template",
+    "deleted": "Template deleted"
   }
 }

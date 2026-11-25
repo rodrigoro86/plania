@@ -433,6 +433,23 @@ class IssueRecurrence(ProjectBaseModel):
         return f"{self.issue_id} every {self.interval_count} {self.interval_type}"
 
 
+class WorkItemTemplate(ProjectBaseModel):
+    """Reusable starting point for new work items in a project; `template_data` holds form defaults."""
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    template_data = models.JSONField(default=dict)
+
+    class Meta:
+        verbose_name = "Work Item Template"
+        verbose_name_plural = "Work Item Templates"
+        db_table = "work_item_templates"
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
 def get_upload_path(instance, filename):
     filename = sanitize_filename(filename) or uuid4().hex
     return f"{instance.workspace.id}/{uuid4().hex}-{filename}"
