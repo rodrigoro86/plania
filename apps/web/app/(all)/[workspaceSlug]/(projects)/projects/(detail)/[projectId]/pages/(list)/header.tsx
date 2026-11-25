@@ -91,45 +91,34 @@ export const PagesListHeader = observer(function PagesListHeader() {
       </Header.LeftItem>
       {canCurrentUserCreatePage && (
         <Header.RightItem>
-          {currentProjectDetails?.is_wiki ? (
-            // wiki: one "Add" button for pages and folders
-            <Menu>
-              <MenuTrigger
-                render={
-                  <Button
-                    variant="primary"
-                    size="md"
-                    stretch="auto"
-                    label={isCreatingPage ? "Adding" : t("wiki_folders.add")}
-                    icon={<Icon icon={ChevronDownOutline} />}
-                    iconPosition="end"
-                    loading={isCreatingPage}
-                  />
-                }
-              />
-              <MenuContent side="bottom" align="end">
-                <MenuItem
-                  icon={<Icon icon={PagesOutline} />}
-                  label={t("wiki_folders.page")}
-                  onClick={() => void handleCreatePage()}
+          {/* one "Add" button for pages and folders */}
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="primary"
+                  size="md"
+                  stretch="auto"
+                  label={isCreatingPage ? "Adding" : t("wiki_folders.add")}
+                  icon={<Icon icon={ChevronDownOutline} />}
+                  iconPosition="end"
+                  loading={isCreatingPage}
                 />
-                <MenuItem
-                  icon={<Icon icon={CreateFolderOutline} />}
-                  label={t("wiki_folders.folder")}
-                  onClick={requestNewWikiFolder}
-                />
-              </MenuContent>
-            </Menu>
-          ) : (
-            <Button
-              variant="primary"
-              size="md"
-              stretch="auto"
-              label={isCreatingPage ? "Adding" : "Add page"}
-              onClick={handleCreatePage}
-              loading={isCreatingPage}
+              }
             />
-          )}
+            <MenuContent side="bottom" align="end">
+              <MenuItem
+                icon={<Icon icon={PagesOutline} />}
+                label={t("wiki_folders.page")}
+                onClick={() => void handleCreatePage()}
+              />
+              <MenuItem
+                icon={<Icon icon={CreateFolderOutline} />}
+                label={t("wiki_folders.folder")}
+                onClick={requestNewWikiFolder}
+              />
+            </MenuContent>
+          </Menu>
         </Header.RightItem>
       )}
     </Header>

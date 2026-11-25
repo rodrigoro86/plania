@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useParams, useRouter } from "next/navigation";
@@ -20,6 +20,10 @@ import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // plane web hooks
 import { EPageStoreType, usePageStore } from "@/hooks/store";
+import { PageFolderService } from "@/services/page/page-folder.service";
+import { wikiFolderUi } from "./list/wiki-folder-ui";
+
+const folderService = new PageFolderService();
 
 type Props = {
   children: React.ReactNode;
@@ -41,7 +45,22 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
   const [isCreatingPage, setIsCreatingPage] = useState(false);
   // router
   const router = useRouter();
-  const { workspaceSlug } = useParams();
+  const { workspaceSlug, projectId } = useParams();
+  // folders keep the tree visible even when the tab has no pages
+  const [hasFolders, setHasFolders] = useState(false);
+  const initialFolderRequests = useRef(wikiFolderUi.newFolderRequests);
+  const folderRequested = wikiFolderUi.newFolderRequests !== initialFolderRequests.current;
+  useEffect(() => {
+    if (storeType !== EPageStoreType.PROJECT || !workspaceSlug || !projectId) return;
+    let cancelled = false;
+    folderService
+      .list(workspaceSlug.toString(), projectId.toString())
+      .then((folders) => !cancelled && setHasFolders(folders.length > 0))
+      .catch(() => !cancelled && setHasFolders(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [storeType, workspaceSlug, projectId]);
   // derived values
   const pageIds = getCurrentProjectPageIdsByTab(pageType);
   const filteredPageIds = getCurrentProjectFilteredPageIdsByTab(pageType);
@@ -59,6 +78,7 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
     };
 
     await createPage(payload)
+      // oxlint-disable-next-line promise/always-return
       .then((res) => {
         const pageId = `/${workspaceSlug}/projects/${currentProjectDetails?.id}/pages/${res?.id}`;
         router.push(pageId);
@@ -75,7 +95,7 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
 
   if (loader === "init-loader") return <PageLoader />;
   // if no pages exist in the active page type
-  if (!isAnyPageAvailable || pageIds?.length === 0) {
+  if ((!isAnyPageAvailable || pageIds?.length === 0) && !hasFolders && !folderRequested) {
     if (!isAnyPageAvailable) {
       return (
         <EmptyStateDetailed
@@ -141,7 +161,7 @@ export const PagesListMainContent = observer(function PagesListMainContent(props
       );
   }
   // if no pages match the filter criteria
-  if (filteredPageIds?.length === 0)
+  if (filteredPageIds?.length === 0 && (pageIds?.length ?? 0) > 0)
     return (
       <EmptyStateDetailed
         assetKey="search"

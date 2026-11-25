@@ -116,7 +116,7 @@
     "rename": "Renomear",
     "delete": "Excluir pasta",
     "delete_hint": "As páginas e subpastas sobem um nível.",
-    "root": "Wiki (sem pasta)",
+    "root": "Sem pasta",
     "name_placeholder": "Nome da pasta",
     "error": "Não foi possível atualizar a pasta",
     "folder_actions": "Ações da pasta",

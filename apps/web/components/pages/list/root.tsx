@@ -13,7 +13,6 @@ import { ListLayout } from "@/components/core/list";
 // plane web hooks
 import type { EPageStoreType } from "@/hooks/store";
 import { usePageStore } from "@/hooks/store";
-import { useProject } from "@/hooks/store/use-project";
 // local imports
 import { PageListBlock } from "./block";
 import { WikiFolderTree } from "./wiki-folder-tree";
@@ -30,10 +29,9 @@ export const PagesListRoot = observer(function PagesListRoot(props: TPagesListRo
   // derived values
   const filteredPageIds = getCurrentProjectFilteredPageIdsByTab(pageType);
   const { workspaceSlug, projectId } = useParams();
-  const { currentProjectDetails } = useProject();
 
   if (!filteredPageIds) return <></>;
-  if (currentProjectDetails?.is_wiki && workspaceSlug && projectId)
+  if (workspaceSlug && projectId)
     return (
       <WikiFolderTree
         workspaceSlug={workspaceSlug.toString()}
