@@ -74,3 +74,4 @@ from .invite import WorkspaceInvitationsViewset
 from .sticky import StickyViewSet
 
 from .worklog import IssueWorkLogAPIEndpoint, ProjectWorkLogSummaryAPIEndpoint
+from .page import PageAPIViewSet

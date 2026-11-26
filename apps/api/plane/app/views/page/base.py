@@ -79,6 +79,8 @@ class PageViewSet(BaseViewSet):
     model = Page
     permission_classes = [ProjectPagePermission]
     search_fields = ["name"]
+    # the public API lists and retrieves nested pages too
+    top_level_only = True
 
     def get_queryset(self):
         subquery = UserFavorite.objects.filter(
@@ -87,16 +89,16 @@ class PageViewSet(BaseViewSet):
             entity_identifier=OuterRef("pk"),
             workspace__slug=self.kwargs.get("slug"),
         )
+        queryset = super().get_queryset()
+        if self.top_level_only:
+            queryset = queryset.filter(parent__isnull=True)
         return self.filter_queryset(
-            super()
-            .get_queryset()
-            .filter(workspace__slug=self.kwargs.get("slug"))
+            queryset.filter(workspace__slug=self.kwargs.get("slug"))
             .filter(
                 projects__project_projectmember__member=self.request.user,
                 projects__project_projectmember__is_active=True,
                 projects__archived_at__isnull=True,
             )
-            .filter(parent__isnull=True)
             .filter(Q(owned_by=self.request.user) | Q(access=0))
             .prefetch_related("projects")
             .select_related("workspace")
