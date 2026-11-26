@@ -75,3 +75,9 @@ from .sticky import StickyViewSet
 
 from .worklog import IssueWorkLogAPIEndpoint, ProjectWorkLogSummaryAPIEndpoint
 from .page import PageAPIViewSet
+from .collection import (
+    CollectionAPIEndpoint,
+    CollectionPageAPIEndpoint,
+    CollectionPageDetailAPIEndpoint,
+    CollectionPageSearchAPIEndpoint,
+)
