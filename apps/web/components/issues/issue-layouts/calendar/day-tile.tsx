@@ -25,7 +25,9 @@ import type { IModuleIssuesFilter } from "@/store/issue/module";
 import type { IProjectIssuesFilter } from "@/store/issue/project";
 import type { IProjectViewIssuesFilter } from "@/store/issue/project-views";
 import type { TRenderQuickActions } from "../list/list-view-types";
+import { CalendarIssueBlockRoot } from "./issue-block-root";
 import { CalendarIssueBlocks } from "./issue-blocks";
+import type { TCalendarSpan } from "./utils";
 
 type Props = {
   issuesFilterStore: IProjectIssuesFilter | IModuleIssuesFilter | ICycleIssuesFilter | IProjectViewIssuesFilter;
@@ -51,6 +53,12 @@ type Props = {
   setSelectedDate: (date: Date) => void;
   canEditProperties: (projectId: string | undefined) => boolean;
   isEpic?: boolean;
+  /** multi-day bars that start on this day */
+  spans?: TCalendarSpan[];
+  /** bar rows of the whole week, reserved on every day so bars line up */
+  laneCount?: number;
+  /** work items already drawn as bars, left out of the day's list */
+  spanIssueIds?: Set<string>;
 };
 
 export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
@@ -73,6 +81,9 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
     setSelectedDate,
     canEditProperties,
     isEpic = false,
+    spans = [],
+    laneCount = 0,
+    spanIssueIds,
   } = props;
 
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -177,9 +188,32 @@ export const CalendarDayTile = observer(function CalendarDayTile(props: Props) {
               }
             )}
           >
+            {Array.from({ length: laneCount }, (_, lane) => {
+              const bar = spans.find((item) => item.lane === lane);
+              return (
+                <div key={lane} className="relative h-10">
+                  {bar && (
+                    // the bar overflows into the next day tiles (equal-width grid columns)
+                    <div
+                      className="absolute inset-y-1 left-2 z-[1] cursor-pointer"
+                      style={{ width: `calc(${bar.span * 100}% - 1rem)` }}
+                    >
+                      <CalendarIssueBlockRoot
+                        issueId={bar.issueId}
+                        quickActions={quickActions}
+                        isDragDisabled={readOnly}
+                        canEditProperties={canEditProperties}
+                        isEpic={isEpic}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <CalendarIssueBlocks
               date={date.date}
               issueIdList={issueIds}
+              hiddenIssueIds={spanIssueIds}
               quickActions={quickActions}
               loadMoreIssues={loadMoreIssues}
               getPaginationData={getPaginationData}

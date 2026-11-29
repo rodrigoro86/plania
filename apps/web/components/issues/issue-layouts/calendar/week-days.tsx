@@ -17,6 +17,7 @@ import type { IProjectIssuesFilter } from "@/store/issue/project";
 import type { IProjectViewIssuesFilter } from "@/store/issue/project-views";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { CalendarDayTile } from "./day-tile";
+import { getCalendarSpans } from "./utils";
 
 type Props = {
   issuesFilterStore: IProjectIssuesFilter | IModuleIssuesFilter | ICycleIssuesFilter | IProjectViewIssuesFilter;
@@ -81,6 +82,15 @@ export const CalendarWeekDays = observer(function CalendarWeekDays(props: Props)
   };
 
   const sortedWeekDays = getOrderedDays(Object.values(week), (item) => item.date.getDay(), startOfWeek);
+  const visibleDays = sortedWeekDays.filter((day) => shouldShowDay(day.date));
+  const dayKeys = visibleDays.map((day) => renderFormattedPayloadDate(day.date) ?? "");
+  // work items lasting several days are drawn as one bar from start_date to target_date
+  const loadedIssues = Object.values(groupedIssueIds ?? {})
+    .flat()
+    .flatMap((id) => (issues?.[id] ? [issues[id]] : []));
+  const spans = getCalendarSpans(dayKeys, loadedIssues);
+  const laneCount = spans.reduce((count, item) => Math.max(count, item.lane + 1), 0);
+  const spanIssueIds = new Set(spans.map((item) => item.issueId));
 
   return (
     <div
@@ -90,9 +100,7 @@ export const CalendarWeekDays = observer(function CalendarWeekDays(props: Props)
         "h-full": calendarLayout !== "month",
       })}
     >
-      {sortedWeekDays.map((date: ICalendarDate) => {
-        if (!shouldShowDay(date.date)) return null;
-
+      {visibleDays.map((date: ICalendarDate, dayIndex) => {
         return (
           <CalendarDayTile
             selectedDate={selectedDate}
@@ -114,6 +122,9 @@ export const CalendarWeekDays = observer(function CalendarWeekDays(props: Props)
             handleDragAndDrop={handleDragAndDrop}
             canEditProperties={canEditProperties}
             isEpic={isEpic}
+            spans={spans.filter((item) => item.start === dayIndex)}
+            laneCount={laneCount}
+            spanIssueIds={spanIssueIds}
           />
         );
       })}

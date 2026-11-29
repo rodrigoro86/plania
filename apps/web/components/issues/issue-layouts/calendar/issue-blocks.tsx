@@ -32,6 +32,8 @@ type Props = {
   isMobileView?: boolean;
   canEditProperties: (projectId: string | undefined) => boolean;
   isEpic?: boolean;
+  /** drawn elsewhere (as multi-day bars); still counted for pagination */
+  hiddenIssueIds?: Set<string>;
 };
 
 export const CalendarIssueBlocks = observer(function CalendarIssueBlocks(props: Props) {
@@ -49,6 +51,7 @@ export const CalendarIssueBlocks = observer(function CalendarIssueBlocks(props: 
     isMobileView = false,
     canEditProperties,
     isEpic = false,
+    hiddenIssueIds,
   } = props;
   const formattedDatePayload = renderFormattedPayloadDate(date);
   const { t } = useTranslation();
@@ -70,17 +73,19 @@ export const CalendarIssueBlocks = observer(function CalendarIssueBlocks(props: 
 
   return (
     <>
-      {issueIdList?.map((issueId) => (
-        <div key={issueId} className="relative cursor-pointer p-1 px-2">
-          <CalendarIssueBlockRoot
-            issueId={issueId}
-            quickActions={quickActions}
-            isDragDisabled={isDragDisabled || isMobileView}
-            canEditProperties={canEditProperties}
-            isEpic={isEpic}
-          />
-        </div>
-      ))}
+      {issueIdList
+        ?.filter((issueId) => !hiddenIssueIds?.has(issueId))
+        .map((issueId) => (
+          <div key={issueId} className="relative cursor-pointer p-1 px-2">
+            <CalendarIssueBlockRoot
+              issueId={issueId}
+              quickActions={quickActions}
+              isDragDisabled={isDragDisabled || isMobileView}
+              canEditProperties={canEditProperties}
+              isEpic={isEpic}
+            />
+          </div>
+        ))}
 
       {isPaginating && (
         <div className="p-1 px-2">
